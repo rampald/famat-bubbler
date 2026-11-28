@@ -20,6 +20,7 @@ import {
   evaluateDivisionEligibility,
   idForTest,
   isIndividualTest,
+  issuedIdForTest,
   sameRoundIndividualPairs,
   testAvailability,
 } from "./eligibility.js";
@@ -1155,13 +1156,17 @@ export function buildPacket(input = {}) {
     students.push(student);
 
     if (student.valid) {
-      const registered = scheme === "regional" ? registeredIdsFor(record, stateId) : [];
+      const registered = scheme === "regional" || scheme === "state" ? registeredIdsFor(record, stateId) : [];
+      // State: every sheet prints the ID famat.org issued for the chosen
+      // Individual's division, else the record's ID unchanged (Derek, Nov 28, 2026).
+      const stateIndividual = scheme === "state" ? selectedTests.find((t) => isIndividualTest(t)) : null;
+      const statePrintId = stateIndividual ? issuedIdForTest(registered, stateIndividual, stateId) : null;
       for (const test of selectedTests) {
         // Regional: an Individual in another division the student is registered
         // in prints that registration's own ID (its own team digit).
         const ownId = scheme === "regional" && isIndividualTest(test) && idForTest(stateId, test, scheme) !== stateId
           ? registeredIdForTest(registered, test) : null;
-        const jobStateId = ownId ?? idForTest(stateId, test, scheme);
+        const jobStateId = statePrintId ?? ownId ?? idForTest(stateId, test, scheme);
         candidateJobs.push({
           key: `${jobStateId}:${test.id}`,
           schoolName: recordSchoolValidation.normalized,

@@ -383,7 +383,7 @@ test("model infers an individual test from roster division", () => {
   assert.equal(result.jobs[0].testCode, "231");
 });
 
-test("State IDs set the division; chart-allowed higher divisions print with their own 8th digit", () => {
+test("State IDs set the division; a chart-allowed higher division prints the ID as famat.org issued it", () => {
   // A Geometry/Algebra II ID (digit 3) may enter Alpha at State (Sponsors' Guide chart).
   const higherDivision = buildPacket({
     schoolName: "Example High School",
@@ -397,15 +397,8 @@ test("State IDs set the division; chart-allowed higher divisions print with thei
   });
   assert.equal(higherDivision.ok, true);
   assert.ok(higherDivision.warnings.some((issue) => issue.code === "DIVISION_COLUMN_MISMATCH"));
-  assert.equal(
-    higherDivision.jobs.find((job) => job.testId === "alpha-individual").stateId,
-    "537700140",
-  );
-  assert.ok(
-    higherDivision.jobs
-      .filter((job) => job.group !== TEST_GROUPS.INDIVIDUAL)
-      .every((job) => job.stateId === "537700130"),
-  );
+  // Derek (Nov 28, 2026): keep every division number as famat.org issued it.
+  assert.ok(higherDivision.jobs.every((job) => job.stateId === "537700130"));
 
   const unsupportedDigit = buildPacket({
     schoolName: "Example High School",

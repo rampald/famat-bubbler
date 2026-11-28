@@ -13,7 +13,7 @@
  */
 
 import { STATE_TEST_CATALOG, REGIONAL_TEST_CATALOG, REGIONAL_DIVISION_BY_ID_DIGIT } from "./catalog.js";
-import { evaluateDivisionEligibility, testAvailability, idForTest, sameRoundIndividualPairs } from "./eligibility.js";
+import { evaluateDivisionEligibility, testAvailability, idForTest, issuedIdForTest, sameRoundIndividualPairs } from "./eligibility.js";
 import { defaultIndividualForEligibility } from "./model.js";
 
 export const DIVISION_BY_DIGIT = Object.freeze({
@@ -171,10 +171,18 @@ export function assignState(id, previousDigits = [], also = []) {
   if (allowed.length === 0) {
     return { division, eligible: false, pile: null, choices: [], reason: ev.issues.map((i) => i.message).join(" ") || "No State Individual for this ID" };
   }
+  // Every ID famat.org issued this student, with the chosen team digit (each
+  // roster line lists all three); sheets print one of these as issued.
+  const team = String(id ?? "")[8];
+  const issuedIds = [...new Set([courseId, String(id ?? ""), ...also.map((x) => String(x).slice(0, 8) + team)])]
+    .filter((x) => /^\d{9}$/.test(x));
+  const defaultId = issuedIdForTest(issuedIds, individual ?? own, courseId);
   return {
     division,
     eligible: true,
     courseId,
+    issuedIds,
+    defaultId,
     pile: individual?.name ?? null,
     choices: individual ? [] : allowed.map((t) => t.name),
     allowedPiles: allowed.map((t) => t.name),
@@ -196,7 +204,9 @@ export function stateTopic(row, group) {
 export function stateSheets(row) {
   const ind = STATE_TEST_CATALOG.find((t) => t.group === "individual" && t.name === row.pile);
   if (!ind) return [];
-  const id = idForTest(row.courseId ?? row.id, ind, "state");
+  // The ID famat.org issued for this Individual's division, else the student's
+  // usual ID unchanged (Derek, Nov 28, 2026: keep division numbers as issued).
+  const id = issuedIdForTest(row.issuedIds ?? [], ind, row.defaultId ?? row.courseId ?? row.id);
   const sheets = [{ kind: 0, testName: ind.name, testCode: ind.code, id }];
   STATE_ROUNDS.forEach(({ group, label }, i) => {
     const choice = stateTopic(row, group);

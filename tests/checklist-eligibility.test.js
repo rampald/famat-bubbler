@@ -191,8 +191,9 @@ test("State: chart columns, Chi digit 9, Statistics for everyone, one Individual
     records: [student({ stateId: "537700140", tests: ["statistics-individual", "round-1-gemini"] })],
   });
   assert.equal(statisticsInstead.ok, true);
-  assert.equal(statisticsInstead.jobs.find(({ group }) => group === TEST_GROUPS.INDIVIDUAL).stateId, "537700160");
-  assert.equal(idForTest("537700130", { group: "individual", division: "alpha" }, "state"), "537700140");
+  // Derek (Nov 28, 2026): the ID prints as famat.org issued it, division digit included.
+  assert.ok(statisticsInstead.jobs.every(({ stateId }) => stateId === "537700140"));
+  assert.equal(idForTest("537700130", { group: "individual", division: "alpha" }, "state"), "537700130");
 });
 
 test("Events and Previous Year IDs columns import and merge across files", () => {
