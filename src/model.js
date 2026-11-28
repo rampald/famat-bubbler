@@ -1164,8 +1164,8 @@ export function buildPacket(input = {}) {
       for (const test of selectedTests) {
         // Regional: an Individual in another division the student is registered
         // in prints that registration's own ID (its own team digit).
-        const ownId = scheme === "regional" && isIndividualTest(test) && idForTest(stateId, test, scheme) !== stateId
-          ? registeredIdForTest(registered, test) : null;
+        const ownId = scheme === "regional" && isIndividualTest(test)
+          ? issuedIdForTest(registered, test, stateId, "regional") : null;
         const jobStateId = statePrintId ?? ownId ?? idForTest(stateId, test, scheme);
         candidateJobs.push({
           key: `${jobStateId}:${test.id}`,

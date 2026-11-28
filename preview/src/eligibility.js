@@ -465,34 +465,24 @@ export function sameRoundIndividualPairs(divisions) {
 }
 
 /**
- * The ID printed on a test's answer sheet. A Regional/Statewide or State
- * Individual uses that division's 8th digit (Sponsors' Guide p. 34: use the
- * appropriate ID number for each test); the team digit is preserved. Other
- * events use the registration ID unchanged.
+ * The ID printed on a test's answer sheet: always the registration ID exactly as
+ * famat.org issued it (Derek, Nov 28, 2026: keep all division numbers as issued,
+ * at State and at Regional). issuedIdForTest picks which issued ID an Individual
+ * prints when a student has more than one.
  */
-export function idForTest(baseId, test, profile) {
-  const id = String(baseId ?? "");
-  if (!/^\d{9}$/.test(id) || !isIndividualTest(test)) return id;
-  const scheme = profileScheme(profile);
-  let digit = null;
-  if (scheme === "regional") {
-    digit = test.idDigit ?? REGIONAL_DIVISION_DIGITS[test.division] ?? null;
-  } else if (scheme === "state") {
-    // State keeps every ID exactly as famat.org issued it, division digit
-    // included, even when the student's test is changed (Derek, Nov 28, 2026).
-    // issuedIdForTest picks which of the student's issued IDs to print.
-    digit = null;
-  }
-  return digit ? `${id.slice(0, 7)}${digit}${id[8]}` : id;
+export function idForTest(baseId) {
+  return String(baseId ?? "");
 }
 
 /**
- * State: the famat.org-issued ID printed for an Individual. The student's own ID
- * for that division if famat.org issued one, otherwise the fallback unchanged.
- * No digit is ever rewritten (Derek, Nov 28, 2026).
+ * The famat.org-issued ID printed for an Individual: the student's own ID for that
+ * test's division if famat.org issued one, otherwise the fallback unchanged. No
+ * digit is ever rewritten (Derek, Nov 28, 2026).
  */
-export function issuedIdForTest(ids, test, fallback) {
-  const digits = STATE_ID_DIGITS_BY_DIVISION[test?.division] ?? [];
+export function issuedIdForTest(ids, test, fallback, profile = "state") {
+  const digits = profileScheme(profile) === "regional"
+    ? [test?.idDigit ?? REGIONAL_DIVISION_DIGITS[test?.division]].filter((d) => d != null).map(String)
+    : STATE_ID_DIGITS_BY_DIVISION[test?.division] ?? [];
   const issued = (ids ?? []).map((x) => String(x ?? "").replace(/\s+/g, "")).filter((x) => /^\d{9}$/.test(x));
   return issued.find((x) => digits.includes(x[7])) ?? String(fallback ?? issued[0] ?? "");
 }

@@ -224,8 +224,9 @@ export function stateSheets(row) {
 /* ---------------------------------------------------------------------------
  * Regional / Invitational / Statewide (regular season). One Individual sheet per
  * student, picked from the ID's division through the Sponsors' Guide Regional
- * and Statewide chart and the previous-year rules. The sheet's ID uses the
- * test's division digit and keeps the student's team digit (0, 1 or 2).
+ * and Statewide chart and the previous-year rules. The sheet's ID is the one
+ * famat.org issued for that division (else the row's ID unchanged), with the
+ * student's team digit (0, 1 or 2).
  * Test codes differ by competition, so they print blank unless the sponsor
  * types the host's code for a test.
  * ------------------------------------------------------------------------- */
@@ -260,11 +261,17 @@ export function assignRegional(id, previousDigits = [], also = []) {
   const registeredPiles = [...new Set([String(id ?? ""), ...also.map(String)]
     .map((x) => regionalIndividual(REGIONAL_DIVISION_BY_ID_DIGIT[x[7]]))
     .filter((t) => t && allowed.includes(t)).map((t) => t.name))];
+  // Every ID famat.org issued this student, with this row's team digit (each
+  // roster line lists all three); sheets print one of these as issued.
+  const team = String(id ?? "")[8];
+  const issuedIds = [...new Set([String(id ?? ""), ...also.map((x) => String(x).slice(0, 8) + team)])]
+    .filter((x) => /^\d{9}$/.test(x));
   return {
     division,
     eligible: true,
     pile: individual?.name ?? null,
     registeredPiles,
+    issuedIds,
     choices: individual ? [] : allowed.map((t) => t.name),
     allowedPiles: allowed.map((t) => t.name),
     reason: individual
@@ -273,12 +280,14 @@ export function assignRegional(id, previousDigits = [], also = []) {
   };
 }
 
-/** The one sheet for a Regional row: its ID uses the test's division digit. */
+/** The one sheet for a Regional row: the ID famat.org issued for the test's
+ * division, else the row's ID unchanged (Derek, Nov 28, 2026). */
 export function regionalSheet(row, codes = {}) {
   const test = REGIONAL_TEST_BY_NAME.get(row.pile);
   if (!test) return null;
   const code = String(codes[test.name] ?? "").trim();
-  return { testName: test.name, testCode: /^\d{3}$/.test(code) ? code : "", id: idForTest(row.id, test, "regional") };
+  return { testName: test.name, testCode: /^\d{3}$/.test(code) ? code : "",
+    id: issuedIdForTest(row.issuedIds ?? [row.id], test, row.id, "regional") };
 }
 
 // Sponsors' Guide: two Individuals only when one is Statistics, Precalculus or Calculus.
@@ -322,7 +331,7 @@ export function regionalSheets(row, codes = {}, opens = []) {
     // A team is per division, so the second sheet has its own team digit
     // (No Team unless the sponsor picks Team 1 or 2 for it).
     const team = REGIONAL_TEAM_DIGITS.includes(String(row.secondTeam)) ? String(row.secondTeam) : "0";
-    const secondId = idForTest(row.id, second, "regional");
+    const secondId = issuedIdForTest(row.issuedIds ?? [row.id], second, row.id, "regional");
     sheets.push({ kind: "individual", testName: second.name, testCode: /^\d{3}$/.test(code) ? code : "",
       id: /^\d{9}$/.test(secondId) ? secondId.slice(0, 8) + team : secondId });
   }

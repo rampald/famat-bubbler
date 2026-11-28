@@ -122,8 +122,9 @@ test("an Events list prints exactly the listed tests; a blank list pre-checks th
 
   const review = regional([student({ tests: ["regional-calculus-individual", "sample-open"] })]);
   assert.equal(review.ok, true);
+  // Derek (Nov 28, 2026): Regional keeps the ID famat.org issued, even on a test moved up.
   assert.deepEqual(review.jobs.map(({ stateId, testCode }) => [stateId, testCode]), [
-    ["123400150", "151"],
+    ["123400140", "151"],
     ["123400140", "901"],
   ]);
   assert.deepEqual(
@@ -237,4 +238,14 @@ test("National and Custom ignore previous-year IDs; Custom has no division rules
   const custom = evaluateDivisionEligibility({ profile: "custom", currentId: "123400240" });
   assert.deepEqual(custom.issues, []);
   assert.equal(custom.defaultDivision, null);
+});
+
+test("Regional: no moving down, and a test moved up keeps the issued ID (Derek, Nov 28, 2026)", () => {
+  // Calculus student (digit 5) asking for Precalculus is testing down: refused.
+  const down = regional([student({ stateId: "123400150", tests: ["regional-precalculus-individual"] })]);
+  assert.equal(down.ok, false);
+  // Precalculus student moved up to Calculus prints the ID famat.org issued.
+  const up = regional([student({ stateId: "123400141", tests: ["regional-calculus-individual"] })]);
+  assert.equal(up.ok, true);
+  assert.deepEqual(up.jobs.map(({ stateId, testCode }) => [stateId, testCode]), [["123400141", "151"]]);
 });
