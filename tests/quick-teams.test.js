@@ -104,3 +104,41 @@ test("a second Individual's team counts toward that division's four", () => {
   assert.match(no.message, /Calculus Individual Team 1 already has 4/);
   assert.equal(setSecondTeam(rows, kim, "2").ok, true);
 });
+
+test("the default follows the pasted roster's order, not the alphabetical list", () => {
+  const p = PRESETS["regional-invitational"];
+  const text = [
+    "Roster: Sample High School #9999",
+    line("Young, Yo", "Geometry", "001", 2), line("Xu, Xia", "Geometry", "002", 2),
+    line("Adams, Al", "Geometry", "003", 2), line("West, Wes", "Geometry", "004", 2),
+    line("Vega, Val", "Geometry", "005", 2), line("Boyd, Bo", "Geometry", "006", 2),
+    line("Zorn, Zoe", "Calculus", "007", 5), line("Abel, Abe", "Calculus", "008", 5),
+  ].join("\n");
+  let rows = buildRows(p, parseQuickRoster(text, { teamDigit: p.teamDigit }).students);
+  // The page shows the list sorted by name before the default is applied.
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  if (defaultTeams(p, rows)) rows = buildRows(p, rows);
+  const team = rows.filter((r) => rowTeam(r) === "1").map((r) => r.name).sort();
+  assert.deepEqual(team, ["Abel, Abe", "Adams, Al", "West, Wes", "Xu, Xia", "Young, Yo", "Zorn, Zoe"]);
+  assert.equal(rowTeam(row(rows, "Boyd, Bo")), "0", "first by name, sixth on the roster");
+  assert.equal(rowTeam(row(rows, "Vega, Val")), "0");
+});
+
+test("a student listed in two divisions is placed by that division's roster line", () => {
+  const p = PRESETS["regional-invitational"];
+  // Kim's Statistics line is first on the roster; her Calculus line is last.
+  const text = [
+    line("King, Kim", "Statistics", "012", 6),
+    line("Gray, Gus", "Calculus", "007", 5), line("Hall, Hal", "Calculus", "008", 5),
+    line("Ives, Ivy", "Calculus", "009", 5), line("Jett, Jo", "Calculus", "011", 5),
+    line("Lane, Lee", "Statistics", "013", 6), line("King, Kim", "Calculus", "012", 5),
+  ].join("\n");
+  const students = parseQuickRoster(text, { teamDigit: p.teamDigit }).students;
+  assert.deepEqual(students.find((s) => s.name === "King, Kim").rosterLines, { 6: 1, 5: 7 });
+  let rows = buildRows(p, students);
+  if (defaultTeams(p, rows)) rows = buildRows(p, rows);
+  assert.match(row(rows, "King, Kim").pile, /^Statistics/);
+  assert.equal(rowTeam(row(rows, "King, Kim")), "1");
+  assert.equal(teamSeats(rows, "Statistics Individual", "1").length, 2);
+  assert.equal(teamSeats(rows, "Calculus Individual", "1").length, 4);
+});

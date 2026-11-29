@@ -349,7 +349,7 @@ export function regionalSheets(row, codes = {}, opens = []) {
  * team member's sheet carries the team in the ID's last digit: 1 (Team 1) or
  * 2 (Team 2) instead of 0 (No Team). That digit is what the grader reads.
  * A team is per division (the Individual the sheet is for) and has at most
- * four members. The first four students listed in a division start on Team 1.
+ * four members. The first four students the roster lists in a division start on Team 1.
  * ------------------------------------------------------------------------- */
 
 export const TEAM_MAX = 4;
@@ -420,7 +420,22 @@ export function setSecondTeam(rows, row, digit) {
 }
 
 /**
- * Start each division with its first four listed students on Team 1. Only a
+ * Where the pasted roster lists a row for a division's Individual: the line of
+ * that division's entry, else the student's first line. Rows typed by hand
+ * come after everyone on the roster.
+ */
+export function rosterPlace(row, pile) {
+  const lines = row.rosterLines ?? {};
+  const division = REGIONAL_TEST_BY_NAME.get(pile)?.division;
+  const digit = Object.keys(lines).find((d) => REGIONAL_DIVISION_BY_ID_DIGIT[d] === division);
+  if (digit !== undefined) return lines[digit];
+  const all = Object.values(lines);
+  return all.length ? Math.min(...all) : Infinity;
+}
+
+/**
+ * Start each division with its first four students on Team 1, in the order
+ * the pasted roster lists them (not the order the list is shown in). Only a
  * division nobody has been placed in yet gets the default; students who join a
  * division later start as No Team so nobody's choices move. Presets without
  * teams forget the choices (their IDs are No Team).
@@ -433,7 +448,9 @@ export function defaultTeams(preset, rows) {
   }
   let changed = 0;
   for (const pile of new Set(rows.filter(going).map((r) => r.pile))) {
-    const group = rows.filter((r) => going(r) && r.pile === pile);
+    const group = rows.filter((r) => going(r) && r.pile === pile)
+      .map((r, i) => ({ r, i, at: rosterPlace(r, pile) }))
+      .sort((a, b) => (a.at === b.at ? a.i - b.i : a.at - b.at)).map((x) => x.r);
     if (group.every((r) => !r.teamSet)) {
       let free = TEAM_MAX - teamSeats(rows, pile, "1").length;
       for (const r of group) {
@@ -560,8 +577,10 @@ export function parseQuickRoster(text, { teamDigit = null } = {}) {
   let schoolName = null;
   let skipped = 0;
   const byStudent = new Map();
+  let lineNo = 0;
   for (const rawLine of String(text ?? "").split(/\r?\n/)) {
     const line = rawLine.trim();
+    lineNo += 1;
     if (!line) continue;
     const header = line.match(/^Roster:\s*(.+?)\s*#\s*(\d{4})\s*$/i);
     if (header) {
@@ -582,6 +601,7 @@ export function parseQuickRoster(text, { teamDigit = null } = {}) {
     if (same) {
       // Same student on another division line: keep the higher division's ID.
       if (same.sourceId.slice(0, 8) === current.slice(0, 8)) continue;
+      same.rosterLines[current[7]] ??= lineNo;
       const also = [...same.also, same.sourceId];
       if (divisionRank(current[7]) > divisionRank(same.sourceId[7])) {
         Object.assign(same, { id, sourceId: current });
@@ -592,7 +612,9 @@ export function parseQuickRoster(text, { teamDigit = null } = {}) {
       same.previousIds = [...new Set([...same.previousIds, ...previous])];
       continue;
     }
-    const student = { name, id, sourceId: current, srcKey: key, previousIds: [...new Set(previous)], also: [] };
+    // Where the roster lists this student, per division digit (team defaults follow roster order).
+    const student = { name, id, sourceId: current, srcKey: key, previousIds: [...new Set(previous)], also: [],
+      rosterLines: { [current[7]]: lineNo } };
     byStudent.set(key, student);
     students.push(student);
   }
@@ -625,7 +647,7 @@ const DUP_NOTE = "Another student has the same name, so last year's roster was n
 export function assignRow(preset, s, lastYear = new Map(), nameCounts = new Map()) {
   const keep = { srcKey: s.srcKey, typed: s.typed, off: s.off, sel: s.sel, also: [...(s.also ?? [])],
     noSecond: s.noSecond, secondTeam: s.secondTeam, opens: s.opens ? [...s.opens] : undefined,
-    teamSet: s.teamSet,
+    teamSet: s.teamSet, rosterLines: s.rosterLines,
     topics: s.topics ? { ...s.topics } : undefined };
   const previousIds = [...(s.previousIds ?? [])];
   const plain = { ...keep, name: s.name ?? "", id: s.id ?? "", previousIds, prevDigits: [],
