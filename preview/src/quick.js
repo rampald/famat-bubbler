@@ -3,6 +3,7 @@ import {
   PRESETS, parseQuickRoster, previousDigitsByName, buildRows, mergeRoster, rowsToJobs,
   applyBulkTest, tickRange, stateSheetGaps, nameKey, regionalSecond, regionalSecondClash,
   STATE_TEST_BY_ID, STATE_ROUNDS, TOPIC_BLANK, stateTopic, topicGroupLabel,
+  TEAM_MAX, rowTeam, teamSeats, teamLabel, setRowTeam, setSecondTeam, defaultTeams, enforceTeamCap,
 } from "./presets.js";
 import { downloadScantronPdf, describeCutText } from "./pdf.js";
 import { extractPdfText } from "./pdf-import.js";
@@ -26,6 +27,8 @@ let testCodes = {};
 // Who takes each one is kept on the rows (row.opens holds the keys). Not remembered.
 let opens = [];
 let openSeq = 0;
+// Regional: the last thing said about teams (a refused fifth member, a seat given up).
+let teamMsg = "";
 
 function preset() { return PRESETS[$("preset").value]; }
 function lastYearMap() { return $("lastYear").value.trim() ? previousDigitsByName($("lastYear").value) : new Map(); }
@@ -45,7 +48,8 @@ showLastYearText();
 $("preset").addEventListener("change", () => {
   store.set("preset", $("preset").value);
   showLastYearText();
-  if (rows.length) { recompute(); sortRows(); render(); }
+  teamMsg = "";
+  if (rows.length) { recompute(); sortRows(); startTeams(); render(); }
 });
 $("school").addEventListener("input", () => {
   store.set("school", $("school").value.trim());
@@ -69,7 +73,7 @@ $("lastYearFile").addEventListener("change", async (e) => {
 $("lastYear").addEventListener("change", () => { if (rows.length) { recompute(); render(); } });
 $("read").addEventListener("click", readRoster);
 $("addRow").addEventListener("click", () => {
-  rows.push({ typed: true, name: "", id: "", previousIds: [] });
+  rows.push({ typed: true, name: "", id: "", previousIds: [], teamSet: true });
   recompute();
   lastPicked = null;
   render();
@@ -98,6 +102,19 @@ function recompute() {
   rows = buildRows(p, rows, lastYearMap());
 }
 
+/** Regional: the first four students listed in each division start on Team 1. */
+function startTeams() {
+  if (defaultTeams(preset(), rows)) recompute();
+}
+
+/** Regional: after a change, nobody is a fifth team member; say who lost a seat. */
+function keepTeamsToFour(changed = []) {
+  const dropped = enforceTeamCap(preset(), rows, changed);
+  if (!dropped.length) return;
+  recompute();
+  teamMsg = dropped.map((d) => `${d.name} is now No Team: ${d.pile} ${teamLabel(d.digit)} already has ${TEAM_MAX} members.`).join(" ");
+}
+
 function sortRows() {
   const p = preset();
   // Highlighted rows first: a pile to choose, then a pile to check.
@@ -123,6 +140,8 @@ function readRoster() {
   const { students: merged, kept } = mergeRoster(rows, students);
   rows = buildRows(p, merged, lastYearMap());
   sortRows();
+  startTeams();
+  keepTeamsToFour();
   render();
   const parts = [];
   if (students.length === 0) parts.push("No students found. Paste the roster lines that include the 9-digit IDs.");
@@ -137,6 +156,11 @@ function render() {
   const p = preset();
   const tbody = $("rows");
   tbody.replaceChildren();
+  const teams = Boolean(p.teams);
+  $("teamHead").hidden = !teams;
+  $("teamHelp").hidden = !teams;
+  $("teamNote").hidden = !teams || !teamMsg;
+  $("teamNote").textContent = teamMsg;
   // Clean table like the original Bubbler: Name | FAMAT ID | Test | Going.
   // Name and ID are editable in place; unticking Going greys the row out.
   rows.forEach((r, i) => {
@@ -170,7 +194,8 @@ function render() {
       if (v === r.id) return;
       if (v.length !== 9) { id.textContent = r.id; setStatus("A FAMAT ID has 9 digits."); return; }
       r.id = p.teamDigit == null || (p.teams ?? []).includes(v[8]) ? v : v.slice(0, 8) + p.teamDigit;
-      recompute(); render();
+      r.teamSet = true;
+      recompute(); keepTeamsToFour([rows[i]]); render();
     });
     const test = document.createElement("td");
     // A student famat.org lists for two divisions can be switched to the other one.
@@ -185,6 +210,7 @@ function render() {
       sel.addEventListener("change", () => {
         Object.assign(r, { pile: sel.value || null, manualPile: sel.value || undefined, check: false });
         if (r.pile) r.reason = "Set by you";
+        teamMsg = ""; keepTeamsToFour([rows[i]]);
         render();
       });
       test.append(sel);
@@ -199,7 +225,7 @@ function render() {
         const lab = document.createElement("label"); lab.className = "second";
         const tick = document.createElement("input"); tick.type = "checkbox"; tick.checked = !r.noSecond;
         tick.setAttribute("aria-label", `${r.name} also takes ${second.name}`);
-        tick.addEventListener("change", () => { r.noSecond = !tick.checked; render(); });
+        tick.addEventListener("change", () => { r.noSecond = !tick.checked; teamMsg = ""; keepTeamsToFour([rows[i]]); render(); });
         lab.append(tick, ` Also ${second.name}`);
         test.append(lab);
         if (!r.noSecond) {
@@ -208,7 +234,11 @@ function render() {
           team.setAttribute("aria-label", `Team for ${r.name}'s ${second.name} sheet`);
           [["0", "No Team"], ["1", "Team 1"], ["2", "Team 2"]].forEach(([v, t]) => team.append(new Option(t, v)));
           team.value = ["1", "2"].includes(String(r.secondTeam)) ? String(r.secondTeam) : "0";
-          team.addEventListener("change", () => { r.secondTeam = team.value; render(); });
+          team.addEventListener("change", () => {
+            const res = setSecondTeam(rows, r, team.value);
+            teamMsg = res.ok ? "" : res.message;
+            render();
+          });
           lab.append(" ", team);
         }
       }
@@ -224,9 +254,11 @@ function render() {
     const going = document.createElement("input"); going.type = "checkbox"; going.checked = !r.off;
     going.setAttribute("aria-label", `${r.name} is going`);
     going.title = r.off ? "Not going: no scantron" : "Going: gets a scantron";
-    going.addEventListener("change", () => { r.off = !going.checked; render(); });
+    going.addEventListener("change", () => { r.off = !going.checked; teamMsg = ""; keepTeamsToFour([rows[i]]); render(); });
     del.append(going);
-    tr.append(pick, name, id, test, del);
+    tr.append(pick, name, id, test);
+    if (teams) tr.append(teamCell(r, i));
+    tr.append(del);
     tbody.append(tr);
   });
 
@@ -278,6 +310,33 @@ function render() {
     : need > 0 ? `Choose ${plural(need, p.chooseWhat ? "test" : "pile")} first`
     : badCodes.length ? "Fix the test code first" : `Make ${plural(total, "scantron")}`;
   $("printNote").textContent = p.printNote ?? "";
+}
+
+/**
+ * Regional: the Team tick, as in the original Bubbler. Ticked puts the student
+ * on the division's team (the ID ends in 1; 2 when set to Team 2 from the
+ * selection bar); unticked is No Team (the ID ends in 0).
+ */
+function teamCell(r, i) {
+  const td = document.createElement("td"); td.className = "team";
+  if (!r.eligible || r.off || !r.pile) return td;
+  const digit = rowTeam(r);
+  const box = document.createElement("input"); box.type = "checkbox"; box.checked = digit !== "0";
+  box.setAttribute("aria-label", `${r.name} is on the ${r.pile} team`);
+  const count = teamSeats(rows, r.pile, digit === "0" ? "1" : digit).length;
+  box.title = digit === "0"
+    ? `No Team. ${r.pile} Team 1 has ${count} of ${TEAM_MAX}.`
+    : `${teamLabel(digit)} for ${r.pile} (${count} of ${TEAM_MAX}): the ID ends in ${digit}.`;
+  box.addEventListener("change", () => {
+    const res = setRowTeam(rows, r, box.checked ? "1" : "0");
+    teamMsg = res.ok ? "" : res.message;
+    if (res.ok) recompute();
+    render();
+    if (!res.ok) $("teamNote").scrollIntoView({ block: "nearest" });
+  });
+  td.append(box);
+  if (digit === "2") { const tag = document.createElement("span"); tag.className = "team2"; tag.textContent = "Team 2"; td.append(tag); }
+  return td;
 }
 
 /** State: this student's Round 1 and Round 2 menus, limited to the tests they may take. */
@@ -454,7 +513,9 @@ $("pickAll").addEventListener("change", () => { rows.forEach((r) => { r.sel = $(
 $("bulkTest").addEventListener("change", () => {
   const test = $("bulkTest").value;
   if (!test) return;
+  const moved = rows.filter((r) => r.sel);
   const { changed, skipped } = applyBulkTest(rows, test);
+  teamMsg = ""; keepTeamsToFour(moved);
   setStatus(`${test}: set for ${plural(changed, "student")}` +
     (skipped ? `; ${skipped} not allowed to take it, left as they were.` : "."));
   $("bulkTest").value = ""; render();
@@ -463,13 +524,22 @@ $("bulkTeam").addEventListener("change", () => {
   const team = $("bulkTeam").value;
   if (!team) return;
   let n = 0;
-  rows.forEach((r) => { if (r.sel && /^\d{9}$/.test(r.id)) { r.id = r.id.slice(0, 8) + team; n += 1; } });
+  const full = [];
+  rows.forEach((r) => {
+    if (!r.sel || !/^\d{9}$/.test(r.id)) return;
+    if (setRowTeam(rows, r, team).ok) n += 1; else full.push(r.name);
+  });
   recompute();
-  setStatus(`${team === "0" ? "No Team" : `Team ${team}`}: set for ${plural(n, "student")}.`);
+  teamMsg = full.length ? `${someNames(full)}: not added, a team has at most ${TEAM_MAX} members per division. Untick a member first.` : "";
+  setStatus(`${teamLabel(team)}: set for ${plural(n, "student")}.${teamMsg ? ` ${teamMsg}` : ""}`);
   $("bulkTeam").value = ""; render();
 });
 $("bulkOut").addEventListener("click", () => { rows.forEach((r) => { if (r.sel) r.off = true; }); render(); });
-$("bulkIn").addEventListener("click", () => { rows.forEach((r) => { if (r.sel) r.off = false; }); render(); });
+$("bulkIn").addEventListener("click", () => {
+  const back = rows.filter((r) => r.sel);
+  back.forEach((r) => { r.off = false; });
+  teamMsg = ""; keepTeamsToFour(back); render();
+});
 $("bulkDelete").addEventListener("click", () => {
   const n = rows.filter((r) => r.sel).length;
   rows = rows.filter((r) => !r.sel); lastPicked = null;

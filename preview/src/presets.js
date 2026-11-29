@@ -344,6 +344,139 @@ export function regionalSheets(row, codes = {}, opens = []) {
   return sheets;
 }
 
+/* ---------------------------------------------------------------------------
+ * Teams (Regional / Invitational / Statewide). As in the original Bubbler, a
+ * team member's sheet carries the team in the ID's last digit: 1 (Team 1) or
+ * 2 (Team 2) instead of 0 (No Team). That digit is what the grader reads.
+ * A team is per division (the Individual the sheet is for) and has at most
+ * four members. The first four students listed in a division start on Team 1.
+ * ------------------------------------------------------------------------- */
+
+export const TEAM_MAX = 4;
+
+/** The team digit on a row's first Individual: "0", "1" or "2". */
+export function rowTeam(row) {
+  const d = String(row?.id ?? "")[8];
+  return d === "1" || d === "2" ? d : "0";
+}
+
+const going = (r) => !r.off && r.eligible && Boolean(r.pile);
+
+/**
+ * Everyone holding a seat on a division's team, in list order: students whose
+ * first Individual is `pile` with that team digit, and students whose second
+ * Individual is `pile` with that digit. Students not going hold no seat.
+ */
+export function teamSeats(rows, pile, digit) {
+  const seats = [];
+  for (const r of rows) {
+    if (!going(r)) continue;
+    if (r.pile === pile && rowTeam(r) === String(digit)) seats.push({ row: r, second: false });
+    const second = regionalSecond(r);
+    if (second && !r.noSecond && second.name === pile && String(r.secondTeam ?? "0") === String(digit)) {
+      seats.push({ row: r, second: true });
+    }
+  }
+  return seats;
+}
+
+/** "Team 1" / "Team 2" / "No Team". */
+export const teamLabel = (digit) => (String(digit) === "0" ? "No Team" : `Team ${digit}`);
+
+/** Why a fifth member is refused, in the sponsor's words. */
+export function teamFullMessage(pile, digit) {
+  return `${pile} ${teamLabel(digit)} already has ${TEAM_MAX} members. Untick one of them first.`;
+}
+
+/**
+ * Put a row's first Individual on a team ("1" or "2") or off it ("0").
+ * Refuses a fifth member. The caller rebuilds the rows after a change, since
+ * the printed ID follows the row's ID.
+ * @returns {{ok: boolean, message?: string}}
+ */
+export function setRowTeam(rows, row, digit) {
+  const d = String(digit);
+  if (!REGIONAL_TEAM_DIGITS.includes(d) || !/^\d{9}$/.test(String(row.id ?? ""))) {
+    return { ok: false, message: "This student needs a 9-digit FAMAT ID first." };
+  }
+  if (d !== "0" && going(row) && rowTeam(row) !== d && teamSeats(rows, row.pile, d).length >= TEAM_MAX) {
+    return { ok: false, message: teamFullMessage(row.pile, d) };
+  }
+  row.id = row.id.slice(0, 8) + d;
+  row.teamSet = true;
+  return { ok: true };
+}
+
+/** The same for a row's second Individual (its own division, its own team). */
+export function setSecondTeam(rows, row, digit) {
+  const d = String(digit);
+  const second = regionalSecond(row);
+  if (!second || !REGIONAL_TEAM_DIGITS.includes(d)) return { ok: false, message: "No second Individual for this student." };
+  if (d !== "0" && going(row) && String(row.secondTeam ?? "0") !== d && teamSeats(rows, second.name, d).length >= TEAM_MAX) {
+    return { ok: false, message: teamFullMessage(second.name, d) };
+  }
+  row.secondTeam = d;
+  return { ok: true };
+}
+
+/**
+ * Start each division with its first four listed students on Team 1. Only a
+ * division nobody has been placed in yet gets the default; students who join a
+ * division later start as No Team so nobody's choices move. Presets without
+ * teams forget the choices (their IDs are No Team).
+ * @returns {number} how many IDs changed (the caller rebuilds the rows if any)
+ */
+export function defaultTeams(preset, rows) {
+  if (!preset.teams) {
+    rows.forEach((r) => { r.teamSet = undefined; });
+    return 0;
+  }
+  let changed = 0;
+  for (const pile of new Set(rows.filter(going).map((r) => r.pile))) {
+    const group = rows.filter((r) => going(r) && r.pile === pile);
+    if (group.every((r) => !r.teamSet)) {
+      let free = TEAM_MAX - teamSeats(rows, pile, "1").length;
+      for (const r of group) {
+        if (free <= 0) break;
+        if (rowTeam(r) !== "0") continue;
+        r.id = r.id.slice(0, 8) + "1";
+        free -= 1;
+        changed += 1;
+      }
+    }
+    group.forEach((r) => { r.teamSet = true; });
+  }
+  return changed;
+}
+
+/**
+ * After a change that can move students between divisions (a different test,
+ * Going ticked again, a typed ID), make sure no team has more than four: the
+ * students just changed lose their seat first, then the last ones listed.
+ * @returns {{name: string, pile: string, digit: string}[]} who went back to No Team
+ */
+export function enforceTeamCap(preset, rows, changed = []) {
+  if (!preset.teams) return [];
+  const dropped = [];
+  const piles = new Set(rows.filter(going).flatMap((r) => [r.pile, regionalSecond(r)?.name].filter(Boolean)));
+  for (const pile of piles) {
+    for (const digit of ["1", "2"]) {
+      const seats = teamSeats(rows, pile, digit);
+      let extra = seats.length - TEAM_MAX;
+      if (extra <= 0) continue;
+      const order = [...seats.filter((s) => changed.includes(s.row)).reverse(), ...seats.filter((s) => !changed.includes(s.row)).reverse()];
+      for (const s of order) {
+        if (extra <= 0) break;
+        if (s.second) s.row.secondTeam = "0";
+        else s.row.id = s.row.id.slice(0, 8) + "0";
+        dropped.push({ name: s.row.name, pile, digit });
+        extra -= 1;
+      }
+    }
+  }
+  return dropped;
+}
+
 export const PRESETS = Object.freeze({
   "hiller-nunn-dostal": Object.freeze({
     id: "hiller-nunn-dostal",
@@ -376,7 +509,7 @@ export const PRESETS = Object.freeze({
     lastYearSummary: "Optional: last year's roster (applies the Sponsors' Guide previous-year rules)",
     lastYearHint: "Students may not test down from last year's level or repeat a one-year division. Paste last year's roster and the app matches names to apply those rules. Works for regionals, invitationals and statewides.",
     printNote:
-      "The packet is grouped by test (Algebra I first, Statistics last, then each Open test). Each Individual sheet's ID uses that test's division digit; the first Individual keeps the student's team digit and a second Individual has its own (No Team unless you pick one); an Open sheet uses the ID on the student's first Individual.",
+      "The packet is grouped by test (Algebra I first, Statistics last, then each Open test). A team member's ID ends in 1 (Team 1) or 2 (Team 2); everyone else's ends in 0. Each Individual sheet's ID uses that test's division digit; a second Individual has its own team (No Team unless you pick one); an Open sheet uses the ID on the student's first Individual.",
   }),
   "state-convention": Object.freeze({
     id: "state-convention",
@@ -492,6 +625,7 @@ const DUP_NOTE = "Another student has the same name, so last year's roster was n
 export function assignRow(preset, s, lastYear = new Map(), nameCounts = new Map()) {
   const keep = { srcKey: s.srcKey, typed: s.typed, off: s.off, sel: s.sel, also: [...(s.also ?? [])],
     noSecond: s.noSecond, secondTeam: s.secondTeam, opens: s.opens ? [...s.opens] : undefined,
+    teamSet: s.teamSet,
     topics: s.topics ? { ...s.topics } : undefined };
   const previousIds = [...(s.previousIds ?? [])];
   const plain = { ...keep, name: s.name ?? "", id: s.id ?? "", previousIds, prevDigits: [],
@@ -549,7 +683,8 @@ export function mergeRoster(oldRows, students) {
     kept += 1;
     return { ...s, name: o.name, id: o.id, previousIds: o.previousIds ?? s.previousIds,
       off: o.off, sel: o.sel, manualPile: o.manualPile, topics: o.topics,
-      noSecond: o.noSecond, secondTeam: o.secondTeam, opens: o.opens ? [...o.opens] : undefined };
+      noSecond: o.noSecond, secondTeam: o.secondTeam, opens: o.opens ? [...o.opens] : undefined,
+      teamSet: o.teamSet };
   });
   const typed = oldRows.filter((r) => !r.srcKey && r.typed);
   return { students: [...merged, ...typed], added: students.length - kept, kept };
