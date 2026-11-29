@@ -100,7 +100,7 @@ export function validateStateId(value, { profile = CONVENTION_PROFILES.state } =
       message:
         profileId === "regional"
           ? `The 8th digit (${normalized[7]}) must be a division number: 1 Algebra I, 2 Geometry, 3 Algebra II, 4 Precalculus, 5 Calculus, or 6 Statistics.`
-          : `The 8th digit (${normalized[7]}) must be a State division number: 2 or 3 Theta, 4 Alpha, 5 Mu, 6 Statistics, or 9 Chi.`,
+          : `The 8th digit (${normalized[7]}) must be a State division number: 2 or 3 Theta, 4 Alpha, 5 Calculus, 6 Statistics, or 9 Chi.`,
     };
   }
   return {
@@ -261,7 +261,7 @@ function validateTopicEligibility(
         makeIssue(
           "error",
           "MISSING_STATISTICS_ELIGIBILITY_BASIS",
-          "Statistics students need a Chi, Theta, Alpha, or Mu topic eligibility level before State topic tests can be assigned.",
+          "Statistics students need a Chi, Theta, Alpha, or Calculus topic eligibility level before State topic tests can be assigned.",
           {
             ...testIssueDetails(record, recordIndex, field),
             testId: test.id,

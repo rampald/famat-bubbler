@@ -139,7 +139,7 @@ const catalog = [
   {
     id: "round-1-mu-calculus-applications",
     code: "351",
-    name: "Calculus Applications (Mu)",
+    name: "Calculus Applications",
     group: "round_1",
     division: "mu",
     aliases: ["calculus applications", "mu applications", "mu calculus applications", "applications"],
@@ -147,7 +147,7 @@ const catalog = [
   {
     id: "round-1-mu-integration",
     code: "352",
-    name: "Integration (Mu)",
+    name: "Integration (Calculus)",
     group: "round_1",
     division: "mu",
     aliases: ["integration", "mu integration"],
@@ -155,7 +155,7 @@ const catalog = [
   {
     id: "round-1-mu-sequences-series",
     code: "353",
-    name: "Sequences & Series (Mu)",
+    name: "Sequences & Series (Calculus)",
     group: "round_1",
     division: "mu",
     aliases: ["sequences and series", "sequences series", "mu sequences and series"],
@@ -241,7 +241,7 @@ const catalog = [
   {
     id: "round-2-mu-area-volume",
     code: "451",
-    name: "Area & Volume (Mu)",
+    name: "Area & Volume (Calculus)",
     group: "round_2",
     division: "mu",
     aliases: ["area and volume", "area volume", "mu area and volume"],
@@ -249,7 +249,7 @@ const catalog = [
   {
     id: "round-2-mu-limits-derivatives",
     code: "452",
-    name: "Limits & Derivatives (Mu)",
+    name: "Limits & Derivatives (Calculus)",
     group: "round_2",
     division: "mu",
     aliases: ["limits and derivatives", "limits derivatives", "mu limits and derivatives"],
@@ -257,7 +257,7 @@ const catalog = [
   {
     id: "round-2-mu-bc-calculus",
     code: "453",
-    name: "BC Calculus (Mu)",
+    name: "BC Calculus",
     group: "round_2",
     division: "mu",
     aliases: ["bc calculus", "mu bc calculus"],

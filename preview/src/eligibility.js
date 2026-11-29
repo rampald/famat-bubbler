@@ -52,9 +52,12 @@ export const DIVISION_LABELS = Object.freeze({
   chi: "Chi",
   theta: "Theta",
   alpha: "Alpha",
-  mu: "Mu / Calculus",
+  mu: "Calculus",
   open: "Open",
 });
+
+/** National Convention keeps the Mu division name; State shows Calculus. */
+export const NATIONAL_DIVISION_LABELS = Object.freeze({ ...DIVISION_LABELS, mu: "Mu" });
 
 const REGIONAL_DIVISIONS = Object.freeze([
   "algebra_1",

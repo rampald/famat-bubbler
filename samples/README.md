@@ -29,15 +29,15 @@ A previous-year ID removes divisions: Algebra I, Geometry, Algebra II, and Stati
 School,School Code,Student Name,Student ID,Previous Year IDs,Events
 ```
 
-The State divisions are Chi, Theta, Alpha, Mu/Calculus, and Statistics:
+The State divisions are Chi, Theta, Alpha, Calculus, and Statistics:
 
 - Chi: digit 8 is `9`; Individual code `291`.
 - Theta: digit 8 is `2` for Geometry or `3` for Algebra II; Individual code `231`.
 - Alpha: digit 8 is `4`; Individual code `241`.
-- Mu/Calculus: digit 8 is `5`; Individual code `251`.
+- Calculus: digit 8 is `5`; Individual code `251`.
 - Statistics: digit 8 is `6`; Individual code `261`.
 
-State digit 9 must be `0`. A State student normally takes one Individual, one Round 1 topic, and one Round 2 topic. Topics must be at the student's Chi/Theta/Alpha/Mu level or higher. Speed and Mental do not use these prepared scantrons.
+State digit 9 must be `0`. A State student normally takes one Individual, one Round 1 topic, and one Round 2 topic. Topics must be at the student's Chi/Theta/Alpha/Calculus level or higher. Speed and Mental do not use these prepared scantrons.
 
 ## National
 

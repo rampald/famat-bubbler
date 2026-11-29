@@ -22,6 +22,7 @@ import { generateScantronPdf } from "./pdf.js";
 import { extractPdfText } from "./pdf-import.js";
 import {
   DIVISION_LABELS,
+  NATIONAL_DIVISION_LABELS,
   ID_DIGIT_COURSES,
   isIndividualTest,
   testAvailability,
@@ -362,7 +363,7 @@ function renderProfileChrome() {
   dom.schemaProfileNote.textContent = isRegional
     ? "The 8th ID digit is the division number (1 Algebra I, 2 Geometry, 3 Algebra II, 4 Precalculus, 5 Calculus, 6 Statistics). Only divisions the Sponsors' Guide chart allows for that digit can be checked. Older files with Division or Optional Event columns still import; course columns such as Eligibility Basis are ignored."
     : isState
-      ? "The 8th ID digit sets the State division (2 or 3 Theta, 4 Alpha, 5 Mu, 6 Statistics, 9 Chi). Topic tests must be at or above the student's level. Older files with Division, Round 1, and Round 2 columns still import; course columns such as Topic Eligibility Level are ignored."
+      ? "The 8th ID digit sets the State division (2 or 3 Theta, 4 Alpha, 5 Calculus, 6 Statistics, 9 Chi). Topic tests must be at or above the student's level. Older files with Division, Round 1, and Round 2 columns still import; course columns such as Topic Eligibility Level are ignored."
     : isNational
       ? "The National event list is editable, but its three-digit scorer codes are blank until reviewed. Older files with Individual and Round 1–3 columns still import."
       : "Before importing, open Configure event catalog and codes and create matching names and three-digit codes. Older files with Event 1–4 columns still import.";
@@ -384,7 +385,7 @@ function renderProfileChrome() {
   dom.idFormatRule.innerHTML = isRegional
     ? "<strong>Keep each FAMAT ID as exactly nine digits.</strong> Digit 8 is the division (1 Algebra I, 2 Geometry, 3 Algebra II, 4 Precalculus, 5 Calculus, 6 Statistics); digit 9 is 0 for no team, 1 for Team 1, or 2 for Team 2. Format the column as plain text."
     : isState
-      ? "<strong>Use the nine-digit No Team State ID ending in 0.</strong> Digit 8 is 2/3 for Theta, 4 for Alpha, 5 for Mu/Calculus, 6 for Statistics, or 9 for Chi. Format the column as plain text."
+      ? "<strong>Use the nine-digit No Team State ID ending in 0.</strong> Digit 8 is 2/3 for Theta, 4 for Alpha, 5 for Calculus, 6 for Statistics, or 9 for Chi. Format the column as plain text."
       : "<strong>Keep every Student ID as exactly nine digits.</strong> Format the ID column as plain text so a leading zero is not removed.";
   dom.metadataFormatRule.innerHTML = isRegional || isState
     ? "<strong>School, School Code, and Previous Year IDs are optional.</strong> Use <strong>School</strong> when one file contains more than one school; otherwise the default school name above is used. A supplied four-digit School Code must match the first four Student ID digits. Separate several previous-year IDs with semicolons."
@@ -633,7 +634,7 @@ const STATE_LEVEL_OPTIONS = Object.freeze([
   ["chi", "Chi"],
   ["theta", "Theta"],
   ["alpha", "Alpha"],
-  ["mu", "Mu / Calculus"],
+  ["mu", "Calculus"],
 ]);
 
 const STATE_DIVISION_OPTIONS = Object.freeze([
@@ -733,7 +734,7 @@ function divisionSummary(record, eligibility = recordEligibility(record)) {
   if (profile.id === "custom") return "";
   if (profile.id === "national") {
     return eligibility.registeredDivision
-      ? `Division: ${DIVISION_LABELS[eligibility.registeredDivision]}. Higher divisions are allowed; lower ones are not.`
+      ? `Division: ${NATIONAL_DIVISION_LABELS[eligibility.registeredDivision]}. Higher divisions are allowed; lower ones are not.`
       : "Choose the student's division to check its Individual automatically.";
   }
   if (!eligibility.idDigit) return "Enter the nine-digit ID. Its 8th digit sets the allowed divisions.";
@@ -1946,7 +1947,7 @@ function appendCatalogEditorRow(test) {
         ["chi", "Chi"],
         ["theta", "Theta"],
         ["alpha", "Alpha"],
-        ["mu", "Mu"],
+        ["mu", "Calculus"],
         ["statistics", "Statistics"],
         ["open", "Open"],
       ];

@@ -66,9 +66,9 @@ const EXPECTED_NAMES = Object.freeze({
   "round-1-alpha-equations-inequalities": "Equations & Inequalities (Alpha)",
   "round-1-alpha-analytic-geometry": "Analytic Geometry (Alpha)",
   "round-1-alpha-trigonometry": "Trigonometry (Alpha)",
-  "round-1-mu-calculus-applications": "Calculus Applications (Mu)",
-  "round-1-mu-integration": "Integration (Mu)",
-  "round-1-mu-sequences-series": "Sequences & Series (Mu)",
+  "round-1-mu-calculus-applications": "Calculus Applications",
+  "round-1-mu-integration": "Integration (Calculus)",
+  "round-1-mu-sequences-series": "Sequences & Series (Calculus)",
   "round-2-probability": "Probability (Open)",
   "round-2-history-trigonometry": "History of Math: Trigonometry (Open)",
   "round-2-theta-equations-inequalities": "Equations and Inequalities (Theta)",
@@ -77,9 +77,9 @@ const EXPECTED_NAMES = Object.freeze({
   "round-2-alpha-applications": "Alpha Applications (Alpha)",
   "round-2-alpha-complex-numbers": "Complex Numbers (Alpha)",
   "round-2-alpha-matrices-vectors": "Matrices & Vectors (Alpha)",
-  "round-2-mu-area-volume": "Area & Volume (Mu)",
-  "round-2-mu-limits-derivatives": "Limits & Derivatives (Mu)",
-  "round-2-mu-bc-calculus": "BC Calculus (Mu)",
+  "round-2-mu-area-volume": "Area & Volume (Calculus)",
+  "round-2-mu-limits-derivatives": "Limits & Derivatives (Calculus)",
+  "round-2-mu-bc-calculus": "BC Calculus",
 });
 
 function registration(overrides = {}) {

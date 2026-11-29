@@ -9,7 +9,7 @@ The application header uses the same current geometric orange-and-blue FAMAT log
 5. Open http://127.0.0.1:4173 in a current browser. Do not open index.html directly.
 6. Select Regional / Invitational, State Convention, National Convention, or Custom. State is selected initially.
    - Regional / Invitational also covers Statewide competitions. Enter the organizer-approved codes for the six division Individuals and add only the Opens or other written events this competition offers. Sample Regional names and codes are fictional. Speed and Mental are excluded.
-   - State uses the current packet's divisions: Chi, Theta, Alpha, Mu/Calculus, and Statistics. Chi uses ID digit 9 and code 291.
+   - State uses the current packet's divisions: Chi, Theta, Alpha, Calculus, and Statistics. Chi uses ID digit 9 and code 291.
    - National starts with an editable event template; current scorer codes must be entered and reviewed.
    - Custom is a separate blank setup for another competition format.
 7. Enter the full school name or include School on every imported row.

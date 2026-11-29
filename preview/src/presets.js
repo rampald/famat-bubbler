@@ -130,7 +130,7 @@ const TOPIC_SORT = Object.freeze({ chi: 0, theta: 1, alpha: 2, mu: 3, open: 9 })
 /** Menu order: easiest division first, hardest last, then Open; by code within a division. */
 export const topicSort = (a, b) => (TOPIC_SORT[a.division] ?? 5) - (TOPIC_SORT[b.division] ?? 5) || a.code.localeCompare(b.code);
 /** Group label for a topic test in the menu. */
-export const topicGroupLabel = (division) => ({ chi: "Chi", theta: "Theta", alpha: "Alpha", mu: "Mu", open: "Open" })[division] ?? division;
+export const topicGroupLabel = (division) => ({ chi: "Chi", theta: "Theta", alpha: "Alpha", mu: "Calculus", open: "Open" })[division] ?? division;
 
 /** The course ID among a student's famat.org IDs: highest course, Statistics only if nothing else. */
 export function stateCourseId(id, also = []) {

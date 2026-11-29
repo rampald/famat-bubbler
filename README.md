@@ -13,7 +13,7 @@ Every student row has one **Tests to print** checklist; each checked test prints
 The app supports four explicit workflows:
 
 - **FAMAT Regional / Invitational:** also covers FAMAT Statewide competitions. The ID's division sets the allowed Individuals; organizers add their Opens and other written events.
-- **FAMAT State Convention 2027:** the current packet's Individual divisions (Chi, Theta, Alpha, Mu/Calculus, Statistics) and its Round 1 and Round 2 topic tests.
+- **FAMAT State Convention 2027:** the current packet's Individual divisions (Chi, Theta, Alpha, Calculus, Statistics) and its Round 1 and Round 2 topic tests.
 - **Mu Alpha Theta National Convention 2027:** Individual plus three topic rounds. The event list is an editable starting template, not a current packet or scorer-code list.
 - **Custom competition:** a user-defined name and event catalog for unusual or nonstandard competitions.
 
@@ -26,9 +26,9 @@ The 8th digit of a FAMAT ID is the division number, assigned by the student's cu
 | 8th digit | Regional / Statewide divisions | State Convention divisions |
 |---:|---|---|
 | 1 | Algebra I, Geometry, Algebra II, Precalculus, Calculus, Statistics | (none) |
-| 2 or 3 | Geometry, Algebra II, Precalculus, Calculus, Statistics | Theta, Alpha, Mu, Statistics |
-| 4 | Precalculus, Calculus, Statistics | Alpha, Mu, Statistics |
-| 5 | Calculus, Statistics | Mu, Statistics |
+| 2 or 3 | Geometry, Algebra II, Precalculus, Calculus, Statistics | Theta, Alpha, Calculus, Statistics |
+| 4 | Precalculus, Calculus, Statistics | Alpha, Calculus, Statistics |
+| 5 | Calculus, Statistics | Calculus, Statistics |
 | 6 | Statistics, Precalculus, Calculus; Algebra I, Geometry, Algebra II only under chart note ** | Statistics |
 | 9 | (not used) | Chi, Statistics |
 
@@ -41,7 +41,7 @@ Other rules:
 - Regional / Statewide students may take at most two Individuals, and one must be Statistics, Precalculus, or Calculus (chart note ****). Each Individual prints with its own division's 8th digit and keeps the team digit (p. 34: use the appropriate ID number for each test).
 - Two Individuals in the same round of the 2026-27 regional schedule (p. 5: Round 1 Algebra I, Geometry, Calculus; Round 2 Algebra II, Pre-Calculus, Statistics) produce a warning, because hosts may change schedules.
 - State and National students take one Individual. Two topic tests in the same round produce a warning.
-- State and National topic tests must be at or above the student's Chi/Theta/Alpha/Mu level; a previous-year ID can raise that level.
+- State and National topic tests must be at or above the student's Chi/Theta/Alpha/Calculus level; a previous-year ID can raise that level.
 - Events marked non-scantron, including Speed and Mental, never produce sheets.
 
 The course-eligibility questions from versions 2.0-2.2 remain in the code but are switched off through each profile's `courseEligibilityQuestions` setting.
@@ -59,7 +59,7 @@ Every scorer code must be checked against the current competition's organizer-ap
 | Chi | `9` | `291` |
 | Theta | `2` for Geometry or `3` for Algebra II | `231` |
 | Alpha | `4` | `241` |
-| Mu / Calculus | `5` | `251` |
+| Calculus | `5` | `251` |
 | Statistics | `6` | `261` |
 
 State IDs are nine digits and must end in `0`. A State Individual in a higher division than the ID prints with that division's digit. Speed and Mental do not use these prepared answer sheets and are excluded. Before production printing, compare the complete State catalog with the final organizer-approved instructions and retain that approval with the packet.
