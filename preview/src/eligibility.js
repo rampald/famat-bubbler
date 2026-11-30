@@ -438,6 +438,17 @@ export function testAvailability(test, evaluation, { registeredDivision = null }
   return { allowed: true, code: null, reason: "", conditional: false };
 }
 
+export function isGeometryAlgebra2Pair(first, second) {
+  return (first === "geometry" && second === "algebra_2")
+    || (first === "algebra_2" && second === "geometry");
+}
+
+/** The Sponsors' Guide upper-division rule, with Derek's Geometry + Algebra II exception. */
+export function regionalIndividualPairAllowed(first, second) {
+  return isGeometryAlgebra2Pair(first, second)
+    || [first, second].some((division) => ["statistics", "precalculus", "calculus"].includes(division));
+}
+
 /**
  * Regional Individual rounds in the 2026-2027 schedule (Sponsors' Guide p. 5):
  * Round 1 Algebra I, Geometry, Calculus; Round 2 Algebra II, Pre-Calculus,

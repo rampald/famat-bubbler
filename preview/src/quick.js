@@ -200,8 +200,11 @@ function render() {
     const test = document.createElement("td");
     // A student famat.org lists for two divisions can be switched to the other one.
     // State: every student gets the Individual menu when more than one is allowed.
+    // A single Algebra II ID can switch to Geometry if the chart allows it.
+    const canSwitchToGeometry = p.regionalSheets && r.id?.[7] === "3"
+      && r.allowedPiles?.includes("Geometry Individual");
     const options = r.choices.length ? r.choices
-      : ((p.sheets || r.also?.length) && (r.allowedPiles ?? []).length > 1 ? r.allowedPiles : []);
+      : ((p.sheets || r.also?.length || canSwitchToGeometry) && (r.allowedPiles ?? []).length > 1 ? r.allowedPiles : []);
     if (options.length && r.eligible && !r.off) {
       const sel = document.createElement("select");
       if (!r.pile) sel.append(new Option("Choose...", ""));

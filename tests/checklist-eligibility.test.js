@@ -155,6 +155,23 @@ test("two Regional Individuals follow note ****, keep the team digit, and warn o
   assert.ok(three.errors.some(({ code }) => code === "TOO_MANY_REGIONAL_INDIVIDUALS"));
 });
 
+test("Geometry and Algebra II can pair only with both issued IDs and applicable eligibility", () => {
+  const events = "Geometry Individual; Algebra II Individual";
+  const current = student({ stateId: "123400130", events });
+  const paired = { ...current, registeredIds: ["123400120"] };
+  const accepted = regional([paired]);
+  assert.equal(accepted.ok, true);
+  assert.deepEqual(accepted.jobs.map(({ testName, stateId }) => [testName, stateId]), [
+    ["Geometry Individual", "123400120"], ["Algebra II Individual", "123400130"],
+  ]);
+  const unregistered = regional([current]);
+  assert.ok(unregistered.errors.some(({ code }) => code === "SECOND_INDIVIDUAL_NOT_REGISTERED"));
+  assert.ok(!unregistered.errors.some(({ code }) => code === "INVALID_SECOND_REGIONAL_INDIVIDUAL"));
+  const previousYear = regional([{ ...paired, previousIds: "123400120" }]);
+  assert.equal(previousYear.ok, false);
+  assert.match(previousYear.errors.map(({ message }) => message).join(" "), /Already competed in Geometry/);
+});
+
 test("State: chart columns, Chi digit 9, Statistics for everyone, one Individual, one test per round", () => {
   const theta = evaluateDivisionEligibility({ profile: "state", currentId: "537700130" });
   assert.deepEqual([...theta.allowedDivisions], ["theta", "alpha", "mu", "statistics"]);

@@ -52,7 +52,8 @@ test("full builder Regional: a student registered in Statistics keeps the Statis
   assert.match(String(dee.individualTest), /statistics/);
   assert.equal(parsed.records.find((r) => r.studentName === "Able, Ann").stateId[7], "3");
   assert.equal(dee.tests.length, 2, "registered in Statistics and Calculus: both Individuals");
-  assert.equal(parsed.records.find((r) => r.studentName === "Able, Ann").tests, undefined, "Geometry with Algebra II: one Individual");
+  assert.deepEqual(parsed.records.find((r) => r.studentName === "Able, Ann").tests,
+    ["regional-algebra-2-individual", "regional-geometry-individual"]);
 });
 
 test("full builder Regional prints both Individuals, each with its registered ID", async () => {
@@ -65,5 +66,11 @@ test("full builder Regional prints both Individuals, each with its registered ID
   const p = buildPacket({ ...parsed, profile: prof, catalog, tournamentName: "Sample Regional" });
   const dee = p.jobs.filter((j) => j.studentName === "Dunn, Dee").map((j) => `${j.testName} ${j.stateId[7]}`).sort();
   assert.deepEqual(dee, ["Calculus Individual 5", "Statistics Individual 6"]);
-  assert.equal(p.jobs.length, 4, "Dee two, Ann one, Eve one");
+  const ann = p.jobs.filter((j) => j.studentName === "Able, Ann")
+    .map((j) => [j.testName, j.stateId, j.testCode]);
+  assert.deepEqual(ann, [
+    ["Geometry Individual", "999900120", "121"],
+    ["Algebra II Individual", "999900130", "131"],
+  ]);
+  assert.equal(p.jobs.length, 5, "Dee two, Ann two, Eve one");
 });

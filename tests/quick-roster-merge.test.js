@@ -55,7 +55,7 @@ test("Hiller / Nunn / Dostal prints one sheet per student", () => {
 test("Regional prints one sheet per student, Statistics or higher division first, switchable", () => {
   const { p, rows, schoolName } = read("regional-invitational");
   const jobs = rowsToJobs(p, rows, schoolName);
-  assert.equal(jobs.length, 6, "five students, and Dee also takes Calculus");
+  assert.equal(jobs.length, 7, "five students, plus Geometry for Ann and Calculus for Dee");
   const dee = rows.find((r) => r.name === "Dunn, Dee");
   assert.match(dee.pile, /^Statistics/);
   assert.ok(dee.allowedPiles.some((x) => /^Calculus/.test(x)));
@@ -94,7 +94,16 @@ test("Regional: a second Individual only for a pair famat.org registered and the
   assert.equal(regionalSecond(dee).name, "Calculus Individual");
   const deeJobs = rowsToJobs(p, rows, schoolName).filter((j) => j.studentName === "Dunn, Dee");
   assert.deepEqual(deeJobs.map((j) => j.stateId[7]).sort(), ["5", "6"], "each sheet uses that division's registered ID");
-  assert.equal(regionalSecond(rows.find((r) => r.name === "Able, Ann")), null, "Geometry with Algebra II is not allowed as two Individuals");
+  const ann = rows.find((r) => r.name === "Able, Ann");
+  assert.equal(regionalSecond(ann).name, "Geometry Individual");
+  const annJobs = rowsToJobs(p, rows, schoolName, {}, {
+    "Algebra II Individual": "131", "Geometry Individual": "121",
+  }).filter((j) => j.studentName === "Able, Ann");
+  assert.deepEqual(annJobs.map((j) => [j.testName, j.stateId, j.testCode]), [
+    ["Geometry Individual", "999900120", "121"],
+    ["Algebra II Individual", "999900130", "131"],
+  ]);
+  ann.noSecond = true;
   assert.equal(regionalSecond(rows.find((r) => r.name === "Ezra, Eve")), null, "registered in one division only");
   dee.noSecond = true;
   assert.equal(rowsToJobs(p, rows, schoolName).length, 5);
@@ -106,7 +115,7 @@ test("Regional: Open tests the sponsor names print for the students given them",
   rows.find((r) => r.name === "Able, Ann").opens = ["a", "b"];
   rows.find((r) => r.name === "Dunn, Dee").opens = ["b"];
   const jobs = rowsToJobs(p, rows, schoolName, {}, {}, opens);
-  assert.equal(jobs.length, 9);
+  assert.equal(jobs.length, 10);
   assert.deepEqual(jobs.slice(-3).map((j) => j.testName), ["Geometry Open", "Mental Math", "Mental Math"], "Opens come last, in the order added");
   assert.equal(jobs.find((j) => j.testName === "Geometry Open").testCode, "777");
   assert.equal(jobs.find((j) => j.testName === "Mental Math" && j.studentName === "Dunn, Dee").stateId[7], "6", "an Open uses the first Individual's ID");

@@ -381,7 +381,7 @@ function renderProfileChrome() {
       ? "The National event list is editable, but its three-digit scorer codes are blank until reviewed. Older files with Individual and Round 1–3 columns still import."
       : "Before importing, open Configure event catalog and codes and create matching names and three-digit codes. Older files with Event 1–4 columns still import.";
   dom.reviewRequirementsCopy.textContent = isRegional
-    ? "Check the tests to print for each student. Divisions come from the FAMAT ID (and previous-year IDs, when given) under the Sponsors' Guide eligibility chart. A student may take at most two Individuals, and one must be Statistics, Precalculus, or Calculus. Each checked test prints one scantron."
+    ? "Check the tests to print for each student. Divisions come from the FAMAT ID (and previous-year IDs, when given) under the Sponsors' Guide eligibility chart. A student may take at most two Individuals. One must be Statistics, Precalculus, or Calculus, unless taking Geometry and Algebra II together. A pair requires an issued ID for each division. Each checked test prints one scantron."
     : isState
       ? "Check the tests to print for each student: normally one Individual, one Round 1 topic, and one Round 2 topic. Divisions come from the State ID (and previous-year IDs, when given). Each checked test prints one scantron."
     : isNational

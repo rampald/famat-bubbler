@@ -13,7 +13,7 @@
  */
 
 import { STATE_TEST_CATALOG, REGIONAL_TEST_CATALOG, REGIONAL_DIVISION_BY_ID_DIGIT } from "./catalog.js";
-import { evaluateDivisionEligibility, testAvailability, idForTest, issuedIdForTest, sameRoundIndividualPairs } from "./eligibility.js";
+import { evaluateDivisionEligibility, testAvailability, idForTest, isGeometryAlgebra2Pair, issuedIdForTest, regionalIndividualPairAllowed, sameRoundIndividualPairs } from "./eligibility.js";
 import { defaultIndividualForEligibility } from "./model.js";
 
 export const DIVISION_BY_DIGIT = Object.freeze({
@@ -290,20 +290,20 @@ export function regionalSheet(row, codes = {}) {
     id: issuedIdForTest(row.issuedIds ?? [row.id], test, row.id, "regional") };
 }
 
-// Sponsors' Guide: two Individuals only when one is Statistics, Precalculus or Calculus.
-const UPPER_FOR_TWO = Object.freeze(["statistics", "precalculus", "calculus"]);
-
 /**
  * Regional: the second Individual this row may take, or null. Only a division
  * famat.org registered the student in, other than the first test, and only a
- * pair the Sponsors' Guide allows.
+ * pair allowed by the Regional rules.
  */
 export function regionalSecond(row) {
   const first = REGIONAL_TEST_BY_NAME.get(row.pile);
   if (!first) return null;
-  const other = (row.registeredPiles ?? []).map((n) => REGIONAL_TEST_BY_NAME.get(n)).find((t) => t && t !== first);
+  const registered = row.registeredPiles ?? [];
+  const other = registered.map((n) => REGIONAL_TEST_BY_NAME.get(n)).find((t) => t && t !== first);
   if (!other) return null;
-  return UPPER_FOR_TWO.includes(first.division) || UPPER_FOR_TWO.includes(other.division) ? other : null;
+  // Switching the first sheet does not create a registration for the new pair.
+  if (isGeometryAlgebra2Pair(first.division, other.division) && !registered.includes(first.name)) return null;
+  return regionalIndividualPairAllowed(first.division, other.division) ? other : null;
 }
 
 /** Regional: the two Individuals share a scheduled round (a warning, not a block). */

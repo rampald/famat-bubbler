@@ -1,4 +1,5 @@
 import { assignState, stateSheets, divisionRank, nameKey, STATE_TEST_BY_ID } from "../preview/src/presets.js";
+import { regionalIndividualPairAllowed } from "../preview/src/eligibility.js";
 import {
   TEST_CATALOG,
   inferIndividualTestForProfile,
@@ -711,11 +712,9 @@ export function mergeSameStudentLines(records, divisionScheme, warnings = [], { 
     // registered in). A second Individual is printed only on one of these.
     record.registeredIds = [...new Set(group.map((r) => String(r.stateId)).filter((x) => /^\d{9}$/.test(x)))];
     if (divisionScheme === "regional" && assignTests && group.length > 1) {
-      // Registered in two divisions: both Individuals when the Sponsors' Guide
-      // allows the pair (one is Statistics, Precalculus or Calculus); Derek, Nov 26, 2026.
+      // Registered in two divisions: keep both Individuals when the pair is allowed.
       const other = group.find((r) => r !== keep && r.individualTest && r.individualTest !== keep.individualTest);
-      const upper = ["statistics", "precalculus", "calculus"];
-      if (keep.individualTest && other && [keep.division, other.division].some((d) => upper.includes(String(d))))
+      if (keep.individualTest && other && regionalIndividualPairAllowed(keep.division, other.division))
         record.tests = [keep.individualTest, other.individualTest];
     }
     if (divisionScheme === "state" && assignTests) {

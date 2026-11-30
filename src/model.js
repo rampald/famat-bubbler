@@ -24,6 +24,7 @@ import {
   sameRoundIndividualPairs,
   testAvailability,
 } from "./eligibility.js";
+import { regionalIndividualPairAllowed } from "../preview/src/eligibility.js";
 
 function makeIssue(severity, code, message, details = {}) {
   return { severity, code, message, ...details };
@@ -476,15 +477,13 @@ function validateRegionalAssignments(
 
   if (
     individualTests.length === 2 &&
-    !individualTests.some(({ division: testDivision }) =>
-      ["statistics", "precalculus", "calculus"].includes(testDivision),
-    )
+    !regionalIndividualPairAllowed(individualTests[0].division, individualTests[1].division)
   ) {
     errors.push(
       makeIssue(
         "error",
         "INVALID_SECOND_REGIONAL_INDIVIDUAL",
-        "When a student takes two Individual tests, at least one must be Statistics, Precalculus, or Calculus.",
+        "Two Individual tests must include Statistics, Precalculus, or Calculus, or be the Geometry and Algebra II pair.",
         { ...details, field: "individualTest", testIds: individualTests.map(({ test }) => test.id) },
       ),
     );
@@ -726,7 +725,6 @@ export function importedListingWarnings(record, catalog) {
   return issues;
 }
 
-const UPPER_DIVISIONS_FOR_TWO_INDIVIDUALS = Object.freeze(["statistics", "precalculus", "calculus"]);
 
 /** This year's famat.org IDs for a record: its own ID plus any other registrations. */
 export function registeredIdsFor(record, stateId = record?.stateId) {
@@ -1051,13 +1049,13 @@ export function buildPacket(input = {}) {
         );
       } else if (
         individuals.length === 2 &&
-        !individuals.some((test) => UPPER_DIVISIONS_FOR_TWO_INDIVIDUALS.includes(test.division))
+        !regionalIndividualPairAllowed(individuals[0].division, individuals[1].division)
       ) {
         errors.push(
           makeIssue(
             "error",
             "INVALID_SECOND_REGIONAL_INDIVIDUAL",
-            "When a student takes two Individual tests, at least one must be Statistics, Precalculus, or Calculus.",
+            "Two Individual tests must include Statistics, Precalculus, or Calculus, or be the Geometry and Algebra II pair.",
             { ...details, field: "tests", testIds: individuals.map((test) => test.id) },
           ),
         );

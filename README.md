@@ -38,7 +38,7 @@ The Individual for the ID's division is checked automatically. Divisions the cha
 
 Other rules:
 
-- Regional / Statewide students may take at most two Individuals, and one must be Statistics, Precalculus, or Calculus (chart note ****). Each Individual prints with its own division's 8th digit and keeps the team digit (p. 34: use the appropriate ID number for each test).
+- Regional / Invitational (including Statewide) students may take at most two Individuals. One must be Statistics, Precalculus, or Calculus (chart note ****), except that Geometry and Algebra II can be taken together. A pair requires a famat.org-issued ID for each division.
 - Two Individuals in the same round of the 2026-27 regional schedule (p. 5: Round 1 Algebra I, Geometry, Calculus; Round 2 Algebra II, Pre-Calculus, Statistics) produce a warning, because hosts may change schedules.
 - State and National students take one Individual. Two topic tests in the same round produce a warning.
 - State and National topic tests must be at or above the student's Chi/Theta/Alpha/Calculus level; a previous-year ID can raise that level.
